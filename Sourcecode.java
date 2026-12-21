@@ -5,7 +5,7 @@ import java.nio.file.*;
 import java.util.*;
 /** A small persistent key-value store (tab-separated file);
 not a full SQL database. */
-public class MiniDatabase {
+class MiniDatabase {
 private final Path file;
 private final Map<String, String> rows = new
 LinkedHashMap<>();
@@ -21,13 +21,11 @@ try {
 lines = Files.readAllLines(file,
 StandardCharsets.UTF_8);
 } catch (CharacterCodingException e) {
-throw new IOException("Database file is not valid
-UTF-8: " + file, e);
+throw new IOException("Database file is not valid UTF-8: " + file, e);
 }
 for (String line : lines) {
 if (line.isEmpty()) continue;
 String[] parts = line.split("\t", 2); // real tab
-(the old code wrote a literal "\t")
 if (parts.length == 2) rows.put(decode(parts[0]),
 decode(parts[1]));
 }
@@ -54,8 +52,7 @@ StandardCopyOption.REPLACE_EXISTING);
 }
 }
 private static String encode(String s) {
-return s.replace("\\", "\\\\").replace("\t", "\
-\t").replace("\n", "\\n").replace("\r", "\\r");
+return s.replace("\\", "\\\\").replace("\t", "\\t").replace("\n", "\\n").replace("\r", "\\r");
 }
 private static String decode(String s) {
 StringBuilder out = new StringBuilder();
@@ -106,21 +103,19 @@ Collections.unmodifiableMap(rows); }
 private void run() {
 Scanner sc = new Scanner(System.in,
 StandardCharsets.UTF_8);
-System.out.println("MiniDatabase - type HELP for
-commands");
+System.out.println("MiniDatabase - type HELP for commands");
 while (true) {
 System.out.print("db> ");
 if (!sc.hasNextLine()) return;
 String line = sc.nextLine().trim();
 if (line.isEmpty()) continue;
 String[] p = line.split("\\s+", 3);
-String cmd = p[0].toUpperCase();
+String cmd = p[0].toUpperCase(Locale.ROOT);
 try {
 switch (cmd) {
 case "EXIT", "QUIT" -> { return; }
 case "HELP" -> System.out.println(
-"INSERT id value | UPDATE id value
-| GET id | DELETE id | LIST | COUNT | EXIT");
+"INSERT id value | UPDATE id value | GET id | DELETE id | LIST | COUNT | EXIT");
 case "LIST" -> rows.forEach((k, v) ->
 System.out.println(k + " = " + v));
 case "COUNT" ->
@@ -148,8 +143,7 @@ if (p.length < 2)
 System.out.println(delete(p[1]) ? "1" :
 "0");
 }
-default -> System.out.println("Unknown
-command (try HELP)");
+default -> System.out.println("Unknown command (try HELP)");
 }
 } catch (IOException e) {
 System.out.println("I/O error: " +
