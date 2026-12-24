@@ -26,15 +26,17 @@ throw new IOException("Database file is not valid UTF-8: " + file, e);
 for (String line : lines) {
 if (line.isEmpty()) continue;
 String[] parts = line.split("\t", 2); // real tab
-if (parts.length == 2) rows.put(decode(parts[0]),
-decode(parts[1]));
+if (parts.length != 2) throw new IOException("Malformed database row");
+String key = decode(parts[0]);
+if (rows.containsKey(key)) throw new IOException("Duplicate database key");
+rows.put(key, decode(parts[1]));
 }
 }
 /** Writes to a temp file, then atomically replaces the
-real one so a crash can't lose data. */
-private void save() throws IOException {
+real one; atomic replacement is used when supported. */
+private void save(Map<String, String> next) throws IOException {
 List<String> lines = new ArrayList<>();
-rows.forEach((k, v) -> lines.add(encode(k) + "\t" +
+next.forEach((k, v) -> lines.add(encode(k) + "\t" +
 encode(v)));
 Path abs = file.toAbsolutePath();
 Path tmp = abs.resolveSibling(abs.getFileName() +
@@ -77,23 +79,33 @@ return out.toString();
 public boolean insert(String key, String value) throws
 IOException {
 if (rows.containsKey(key)) return false;
-rows.put(key, value);
-save();
+Map<String, String> next = new LinkedHashMap<>(rows);
+next.put(Objects.requireNonNull(key), Objects.requireNonNull(value));
+save(next);
+rows.clear();
+rows.putAll(next);
 return true;
 }
 /** @return false if the key does not exist */
 public boolean update(String key, String value) throws
 IOException {
 if (!rows.containsKey(key)) return false;
-rows.put(key, value);
-save();
+Map<String, String> next = new LinkedHashMap<>(rows);
+next.put(Objects.requireNonNull(key), Objects.requireNonNull(value));
+save(next);
+rows.clear();
+rows.putAll(next);
 return true;
 }
 public Optional<String> get(String key) { return
 Optional.ofNullable(rows.get(key)); }
 public boolean delete(String key) throws IOException {
-if (rows.remove(key) == null) return false;
-save();
+if (!rows.containsKey(key)) return false;
+Map<String, String> next = new LinkedHashMap<>(rows);
+next.remove(key);
+save(next);
+rows.clear();
+rows.putAll(next);
 return true;
 }
 public int count() { return rows.size(); }
